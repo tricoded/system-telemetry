@@ -1,0 +1,24 @@
+[
+  {
+    "ok": true,
+    "returncode": 0,
+    "stdout": "cpu_burst_done 19573408479.96644\n",
+    "stderr": "",
+    "duration_s": 20.185,
+    "name": "cpu_burst_20s",
+    "command": "python workloads/cpu_burst.py",
+    "start_t_s": 0.0,
+    "end_t_s": 20.186
+  },
+  {
+    "ok": true,
+    "returncode": 0,
+    "stdout": "cooldown_done\n",
+    "stderr": "",
+    "duration_s": 10.237,
+    "name": "cool_down_10s",
+    "command": "python -c \"import time; time.sleep(10); print('cooldown_done')\"",
+    "start_t_s": 20.186,
+    "end_t_s": 30.423
+  }
+]

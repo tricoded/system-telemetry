@@ -1,0 +1,6 @@
+workloads:
+  - name: cpu_burst_20s
+    command: "python workloads/cpu_burst.py"
+
+  - name: cool_down_10s
+    command: "python -c \"import time; time.sleep(10); print('cooldown_done')\""

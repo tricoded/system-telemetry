@@ -1,0 +1,5 @@
+{
+  "tag": "live_test",
+  "sample_interval_s": 0.25,
+  "workloads_file": "workloads.example.yaml"
+}

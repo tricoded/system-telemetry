@@ -1,0 +1,208 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>FocusForge Report</title>
+
+  <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+
+  <script>
+    async function fetchCSV() {
+      const res = await fetch("telemetry.csv?ts=" + Date.now());
+      const text = await res.text();
+      return text;
+    }
+
+    function parseCSV(text) {
+      const lines = text.trim().split("\n");
+      const headers = lines[0].split(",");
+      const rows = lines.slice(1).map(l => l.split(","));
+      return { headers, rows };
+    }
+
+    function col(data, name) {
+      const idx = data.headers.indexOf(name);
+      if (idx === -1) return [];
+      return data.rows.map(r => {
+        const v = parseFloat(r[idx]);
+        return isNaN(v) ? null : v;
+      });
+    }
+
+    async function updateCharts() {
+      try {
+        const text = await fetchCSV();
+        const data = parseCSV(text);
+
+        const t = col(data, "t_s");
+        const cpu = col(data, "cpu_pct");
+        const ram = col(data, "ram_pct");
+
+        Plotly.react(
+          "cpu_chart",
+          [{x: t, y: cpu, mode: "lines", line: {color: "#165DFF"}}],
+          {title:"CPU % (Live)", xaxis: {title:"Time (s)"}, yaxis: {title:"CPU %"}, margin:{l:40,r:20,t:40,b:40}}
+        );
+
+        Plotly.react(
+          "ram_chart",
+          [{x: t, y: ram, mode: "lines", line: {color: "#FFCC00"}}],
+          {title:"RAM % (Live)", xaxis: {title:"Time (s)"}, yaxis: {title:"RAM %"}, margin:{l:40,r:20,t:40,b:40}}
+        );
+      } catch (e) {
+        console.error("Live update failed:", e);
+      }
+    }
+
+    setInterval(updateCharts, 1000);
+    window.addEventListener("load", updateCharts);
+  </script>
+
+  <style>
+    :root {
+      --blue:#165DFF;
+      --yellow:#FFCC00;
+      --bg:#F6F9FF;
+      --card:#FFFFFF;
+      --text:#0F172A;
+      --muted:#475569;
+      --border:#E2E8F0;
+    }
+    body {
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .topbar {
+      padding: 18px 22px;
+      background: linear-gradient(90deg, var(--blue), #0B3FBF);
+      color: white;
+      border-bottom: 4px solid var(--yellow);
+    }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 18px; }
+    .grid {
+      display:grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 14px;
+      align-items: start;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+    h2, h3 { margin: 0 0 10px 0; font-size: 16px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    table { width:100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px; text-align:left; vertical-align: top; }
+    th { font-size: 12px; color: var(--muted); font-weight: 600; }
+    code { font-size: 12px; color: #0B3FBF; }
+    ul { margin: 8px 0 0 18px; }
+    .chart { margin-top: 12px; }
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .footer {
+      padding: 18px;
+      color: var(--muted);
+      text-align:center;
+      font-size: 12px;
+    }
+    .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+    .kpi{background:#fff;border:1px solid #E2E8F0;border-radius:16px;padding:12px;box-shadow:0 8px 24px rgba(15,23,42,.06)}
+    .kpi .label{font-size:12px;color:#64748B}
+    .kpi .value{font-size:24px;font-weight:800;margin-top:4px;color:#0F172A}
+    .badge{display:inline-block;font-size:12px;padding:4px 10px;border-radius:999px;background:#EEF2FF;color:#1D4ED8;border:1px solid #C7D2FE}
+    .badge.warn{background:#FFF7ED;color:#9A3412;border-color:#FED7AA}
+    .badge.good{background:#ECFDF5;color:#065F46;border-color:#A7F3D0}
+  </style>
+</head>
+
+<body>
+  <div class="topbar">
+    <div style="font-weight:700; font-size:18px;">Laptop Performance</div>
+    <div style="opacity:.9; font-size:13px;">Clarity-first performance snapshots for study & creator sessions</div>
+  </div>
+
+  <div class="wrap">
+    <div class="grid">
+      <div class="card">
+        <h2>Workloads</h2>
+        <div class="muted">Run folder: <code>20260301_023019_spike_v1</code></div>
+        <div style="margin-top:10px; overflow:auto;">
+          <table>
+            <thead>
+              <tr><th>Name</th><th>Command</th><th>Duration (s)</th><th>Exit</th></tr>
+            </thead>
+            <tbody>
+          <tr>
+            <td>cpu_burst_20s</td>
+            <td><code>python workloads/cpu_burst.py</code></td>
+            <td>20.185</td>
+            <td>0</td>
+          </tr>
+        
+          <tr>
+            <td>cool_down_10s</td>
+            <td><code>python -c "import time; time.sleep(10); print('cooldown_done')"</code></td>
+            <td>10.237</td>
+            <td>0</td>
+          </tr>
+        </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Session Summary</h3>
+        <div class="kpis">
+          <div class="kpi">
+            <div class="label">Flow Stability</div>
+            <div class="value">85/100</div>
+            <span class="badge good">Deep Focus Ready</span>
+          </div>
+
+          <div class="kpi">
+            <div class="label">Study Score</div>
+            <div class="value">75/100</div>
+          </div>
+
+          <div class="kpi">
+            <div class="label">RAM Peak</div>
+            <div class="value">93.7%</div>
+            <span class="badge warn">
+              High
+            </span>
+          </div>
+        </div>
+        <div class="muted" style="margin-top:8px;">CPU Peak: <code>27.9%</code></div>
+      </div>
+
+      <div class="card">
+        <h2>Insights</h2>
+        <div class="muted">Heuristic notes (not a profiler)</div>
+        <ul><li>NVIDIA telemetry not found (nvidia-smi unavailable). CPU/RAM telemetry still captured.</li><li>High RAM usage (>85%) observed: may cause paging and slowdowns during longer sessions.</li><li>CPU stability: reasonable. Variability looks consistent with workload phases.</li><li>CPU frequency: avg ~1400 MHz (min ~1400 MHz).</li><li>Flow Stability Index: 85/100 → Deep Focus Ready.</li><li>Study Session Score: 75/100 → Moderate system pressure.</li><li>Phase 'cpu_burst_20s': avg CPU ~14.7% (duration ~20.2s).</li><li>Phase 'cpu_burst_20s': RAM peak ~93.4% → memory pressure during this phase.</li><li>Phase 'cool_down_10s': avg CPU ~16.7% (duration ~10.2s).</li><li>Phase 'cool_down_10s': RAM peak ~93.7% → memory pressure during this phase.</li><li>Tip: run the same workload 3 times and compare variability to judge stability and background noise.</li><li>Dominant Bottleneck: Memory-bound (insufficient headroom).</li></ul>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px;">
+      <h2>Telemetry</h2>
+      <div class="muted">Live CPU & RAM + static system charts</div>
+
+      <!-- LIVE -->
+      <div id="cpu_chart" class="chart"></div>
+      <div id="ram_chart" class="chart"></div>
+
+      <!-- STATIC -->
+      <div class="chart"><div>                            <div id="a4acbe3c-9cd5-4ed4-b5a4-b03290d4ab75" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script type="text/javascript">                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("a4acbe3c-9cd5-4ed4-b5a4-b03290d4ab75")) {                    Plotly.newPlot(                        "a4acbe3c-9cd5-4ed4-b5a4-b03290d4ab75",                        [{"mode":"lines","name":"CPU Freq MHz","x":[2.73,4.766,6.667,8.546,10.413,12.322,14.295,16.123,18.151,20.506,22.752,25.269,27.237,29.089,30.945],"y":[1400.0,1400.0,1400.0,1400.0,1400.0,1400.0,1400.0,1400.0,1400.0,1400.0,1400.0,1400.0,1400.0,1400.0,1400.0],"type":"scatter"}],                        {"annotations":[{"showarrow":false,"text":"cpu_burst_20s","x":0.0,"xanchor":"left","xref":"x","y":1,"yanchor":"top","yref":"y domain"},{"showarrow":false,"text":"cool_down_10s","x":20.186,"xanchor":"left","xref":"x","y":1,"yanchor":"top","yref":"y domain"}],"margin":{"b":40,"l":40,"r":20,"t":50},"shapes":[{"fillcolor":"rgba(22,93,255,0.08)","line":{"width":0},"type":"rect","x0":0.0,"x1":20.186,"xref":"x","y0":0,"y1":1,"yref":"y domain"},{"fillcolor":"rgba(22,93,255,0.08)","line":{"width":0},"type":"rect","x0":20.186,"x1":30.423,"xref":"x","y0":0,"y1":1,"yref":"y domain"}],"template":{"data":{"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"choropleth":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"choropleth"}],"contourcarpet":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"contourcarpet"}],"contour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"contour"}],"heatmap":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"heatmap"}],"histogram2dcontour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2dcontour"}],"histogram2d":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2d"}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"mesh3d":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"mesh3d"}],"parcoords":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"parcoords"}],"pie":[{"automargin":true,"type":"pie"}],"scatter3d":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatter3d"}],"scattercarpet":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattercarpet"}],"scattergeo":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattergeo"}],"scattergl":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattergl"}],"scattermapbox":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattermapbox"}],"scattermap":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattermap"}],"scatterpolargl":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolargl"}],"scatterpolar":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolar"}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"scatterternary":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterternary"}],"surface":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"surface"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}]},"layout":{"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"autotypenumbers":"strict","coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]],"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]},"colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"geo":{"bgcolor":"white","lakecolor":"white","landcolor":"#E5ECF6","showlakes":true,"showland":true,"subunitcolor":"white"},"hoverlabel":{"align":"left"},"hovermode":"closest","mapbox":{"style":"light"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"bgcolor":"#E5ECF6","radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","gridwidth":2,"linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white"},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","gridwidth":2,"linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white"},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","gridwidth":2,"linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white"}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"ternary":{"aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"bgcolor":"#E5ECF6","caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"title":{"x":0.05},"xaxis":{"automargin":true,"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","zerolinewidth":2},"yaxis":{"automargin":true,"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","zerolinewidth":2}}},"title":{"text":"CPU Freq MHz"},"xaxis":{"title":{"text":"Time (s)"}},"yaxis":{"title":{"text":"CPU Freq MHz"}}},                        {"responsive": true}                    )                };            </script>        </div></div><div class="chart"><div>                            <div id="0251e3c5-aa63-4c79-ae61-29d5078aefd6" class="plotly-graph-div" style="height:100%; width:100%;"></div>            <script type="text/javascript">                window.PLOTLYENV=window.PLOTLYENV || {};                                if (document.getElementById("0251e3c5-aa63-4c79-ae61-29d5078aefd6")) {                    Plotly.newPlot(                        "0251e3c5-aa63-4c79-ae61-29d5078aefd6",                        [{"mode":"lines","name":"Peak Core %","x":[2.73,4.766,6.667,8.546,10.413,12.322,14.295,16.123,18.151,20.506,22.752,25.269,27.237,29.089,30.945],"y":[0.0,60.2,39.2,61.8,61.7,65.0,62.6,69.8,53.0,51.5,62.3,40.0,58.9,48.4,73.0],"type":"scatter"}],                        {"annotations":[{"showarrow":false,"text":"cpu_burst_20s","x":0.0,"xanchor":"left","xref":"x","y":1,"yanchor":"top","yref":"y domain"},{"showarrow":false,"text":"cool_down_10s","x":20.186,"xanchor":"left","xref":"x","y":1,"yanchor":"top","yref":"y domain"}],"margin":{"b":40,"l":40,"r":20,"t":50},"shapes":[{"fillcolor":"rgba(22,93,255,0.08)","line":{"width":0},"type":"rect","x0":0.0,"x1":20.186,"xref":"x","y0":0,"y1":1,"yref":"y domain"},{"fillcolor":"rgba(22,93,255,0.08)","line":{"width":0},"type":"rect","x0":20.186,"x1":30.423,"xref":"x","y0":0,"y1":1,"yref":"y domain"}],"template":{"data":{"barpolar":[{"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"barpolar"}],"bar":[{"error_x":{"color":"#2a3f5f"},"error_y":{"color":"#2a3f5f"},"marker":{"line":{"color":"#E5ECF6","width":0.5},"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"bar"}],"carpet":[{"aaxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"baxis":{"endlinecolor":"#2a3f5f","gridcolor":"white","linecolor":"white","minorgridcolor":"white","startlinecolor":"#2a3f5f"},"type":"carpet"}],"choropleth":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"choropleth"}],"contourcarpet":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"contourcarpet"}],"contour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"contour"}],"heatmap":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"heatmap"}],"histogram2dcontour":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2dcontour"}],"histogram2d":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"histogram2d"}],"histogram":[{"marker":{"pattern":{"fillmode":"overlay","size":10,"solidity":0.2}},"type":"histogram"}],"mesh3d":[{"colorbar":{"outlinewidth":0,"ticks":""},"type":"mesh3d"}],"parcoords":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"parcoords"}],"pie":[{"automargin":true,"type":"pie"}],"scatter3d":[{"line":{"colorbar":{"outlinewidth":0,"ticks":""}},"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatter3d"}],"scattercarpet":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattercarpet"}],"scattergeo":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattergeo"}],"scattergl":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattergl"}],"scattermapbox":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattermapbox"}],"scattermap":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scattermap"}],"scatterpolargl":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolargl"}],"scatterpolar":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterpolar"}],"scatter":[{"fillpattern":{"fillmode":"overlay","size":10,"solidity":0.2},"type":"scatter"}],"scatterternary":[{"marker":{"colorbar":{"outlinewidth":0,"ticks":""}},"type":"scatterternary"}],"surface":[{"colorbar":{"outlinewidth":0,"ticks":""},"colorscale":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"type":"surface"}],"table":[{"cells":{"fill":{"color":"#EBF0F8"},"line":{"color":"white"}},"header":{"fill":{"color":"#C8D4E3"},"line":{"color":"white"}},"type":"table"}]},"layout":{"annotationdefaults":{"arrowcolor":"#2a3f5f","arrowhead":0,"arrowwidth":1},"autotypenumbers":"strict","coloraxis":{"colorbar":{"outlinewidth":0,"ticks":""}},"colorscale":{"diverging":[[0,"#8e0152"],[0.1,"#c51b7d"],[0.2,"#de77ae"],[0.3,"#f1b6da"],[0.4,"#fde0ef"],[0.5,"#f7f7f7"],[0.6,"#e6f5d0"],[0.7,"#b8e186"],[0.8,"#7fbc41"],[0.9,"#4d9221"],[1,"#276419"]],"sequential":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]],"sequentialminus":[[0.0,"#0d0887"],[0.1111111111111111,"#46039f"],[0.2222222222222222,"#7201a8"],[0.3333333333333333,"#9c179e"],[0.4444444444444444,"#bd3786"],[0.5555555555555556,"#d8576b"],[0.6666666666666666,"#ed7953"],[0.7777777777777778,"#fb9f3a"],[0.8888888888888888,"#fdca26"],[1.0,"#f0f921"]]},"colorway":["#636efa","#EF553B","#00cc96","#ab63fa","#FFA15A","#19d3f3","#FF6692","#B6E880","#FF97FF","#FECB52"],"font":{"color":"#2a3f5f"},"geo":{"bgcolor":"white","lakecolor":"white","landcolor":"#E5ECF6","showlakes":true,"showland":true,"subunitcolor":"white"},"hoverlabel":{"align":"left"},"hovermode":"closest","mapbox":{"style":"light"},"paper_bgcolor":"white","plot_bgcolor":"#E5ECF6","polar":{"angularaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"bgcolor":"#E5ECF6","radialaxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"scene":{"xaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","gridwidth":2,"linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white"},"yaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","gridwidth":2,"linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white"},"zaxis":{"backgroundcolor":"#E5ECF6","gridcolor":"white","gridwidth":2,"linecolor":"white","showbackground":true,"ticks":"","zerolinecolor":"white"}},"shapedefaults":{"line":{"color":"#2a3f5f"}},"ternary":{"aaxis":{"gridcolor":"white","linecolor":"white","ticks":""},"baxis":{"gridcolor":"white","linecolor":"white","ticks":""},"bgcolor":"#E5ECF6","caxis":{"gridcolor":"white","linecolor":"white","ticks":""}},"title":{"x":0.05},"xaxis":{"automargin":true,"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","zerolinewidth":2},"yaxis":{"automargin":true,"gridcolor":"white","linecolor":"white","ticks":"","title":{"standoff":15},"zerolinecolor":"white","zerolinewidth":2}}},"title":{"text":"Peak Core %"},"xaxis":{"title":{"text":"Time (s)"}},"yaxis":{"title":{"text":"Peak core %"}}},                        {"responsive": true}                    )                };            </script>        </div></div>
+    </div>
+
+    <div class="footer">
+      Generated by FocusForge • Live charts require serving via <code>python -m http.server</code>
+    </div>
+  </div>
+</body>
+</html>

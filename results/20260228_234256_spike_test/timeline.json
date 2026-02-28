@@ -1,0 +1,22 @@
+[
+  {
+    "name": "cpu_burst_20s",
+    "event": "start",
+    "t_s": 0.001
+  },
+  {
+    "name": "cpu_burst_20s",
+    "event": "end",
+    "t_s": 20.166
+  },
+  {
+    "name": "cool_down_10s",
+    "event": "start",
+    "t_s": 20.166
+  },
+  {
+    "name": "cool_down_10s",
+    "event": "end",
+    "t_s": 30.369
+  }
+]
